@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>RustDesk · UU 风格 UI 原型</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="tokens.css" />
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+<!-- 原型切换条（仅原型用，不对应真实功能） -->
+<div class="proto-bar">
+  <b>UI 原型</b>
+  <button data-screen="home" class="on">主界面</button>
+  <button data-screen="remote">远程会话</button>
+  <button data-screen="files">文件传输</button>
+  <button data-screen="settings">设置</button>
+  <button id="theme">深色/浅色</button>
+</div>
+
+<div class="window">
+  <!-- 标题栏：对应 titlebar_widget.dart -->
+  <header class="titlebar">
+    <div class="brand"><span class="logo">R</span> RustDesk</div>
+    <div class="spacer"></div>
+    <span class="status ok"><i></i> 已就绪 · 自建服务器</span>
+    <div class="winctl"><span>—</span><span>▢</span><span>✕</span></div>
+  </header>
+
+  <div class="body">
+    <!-- 侧边导航：对应 desktop_home_page.dart 左栏 + 设置入口 -->
+    <nav class="sidebar">
+      <a class="nav on" data-go="home"><em>🖥</em>远程控制</a>
+      <a class="nav" data-go="devices"><em>📋</em>设备列表</a>
+      <a class="nav" data-go="files"><em>📁</em>文件传输</a>
+      <a class="nav" data-go="remote"><em>🔗</em>端口转发</a>
+      <div class="grow"></div>
+      <a class="nav" data-go="settings"><em>⚙</em>设置</a>
+    </nav>
+
+    <main>
+      <!-- ===== 主界面 ===== -->
+      <section id="home" class="screen show">
+        <div class="grid2">
+          <!-- 本机：对应 buildIDBoard / buildPasswordBoard -->
+          <div class="card hero">
+            <div class="card-h">本机设备 <small>允许他人控制这台电脑</small></div>
+            <div class="kv">
+              <label>设备码 (ID)</label>
+              <div class="val big">123 456 789 <button class="ico" title="复制">⧉</button><button class="ico" title="更多">⋮</button></div>
+            </div>
+            <div class="kv">
+              <label>临时密码</label>
+              <div class="val">a8Kd92xQ <button class="ico" title="复制">⧉</button><button class="ico" title="刷新">⟳</button><button class="ico" title="修改密码">✎</button></div>
+            </div>
+            <div class="tip">将设备码和密码告诉对方即可被控制（对应 <code>desk_tip</code>）。</div>
+          </div>
+
+          <!-- 控制他人：对应 connection_page.dart -->
+          <div class="card connect">
+            <div class="card-h">远程控制 <small>输入对方设备码</small></div>
+            <div class="input-row">
+              <input placeholder="输入对方设备码 / IP" value="1235875922" />
+              <button class="btn primary">连接</button>
+            </div>
+            <div class="sub-actions">
+              <button class="btn ghost">📁 文件传输</button>
+              <button class="btn ghost">🔌 端口转发</button>
+              <button class="btn ghost">📷 查看摄像头</button>
+              <button class="btn ghost">⌨ 终端</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 最近会话 / 收藏 / 地址簿：对应 peer 卡片 -->
+        <div class="tabs"><a class="on">最近连接</a><a>收藏</a><a>局域网</a><a>地址簿</a><div class="grow"></div><input class="search" placeholder="搜索设备" /></div>
+        <div class="peers">
+          <div class="peer"><div class="thumb win"></div><div class="meta"><b>wins-nn</b><span>1235875922 · Windows 11</span></div><i class="dot on"></i></div>
+          <div class="peer"><div class="thumb win2"></div><div class="meta"><b>oswin</b><span>375889104 · Windows 10</span></div><i class="dot on"></i></div>
+          <div class="peer add"><span>＋</span>添加设备</div>
+        </div>
+      </section>
+
+      <!-- ===== 设备列表 ===== -->
+      <section id="devices" class="screen"><div class="card"><div class="card-h">设备列表 <small>与「最近连接 / 地址簿」共用同一数据源</small></div><p class="muted">占位：沿用 peer_tab_page 逻辑，仅换卡片样式。</p></div></section>
+
+      <!-- ===== 远程会话：对应 remote_page.dart / remote_toolbar.dart ===== -->
+      <section id="remote" class="screen">
+        <div class="remote">
+          <div class="rtool">
+            <span class="pin">📌</span>
+            <button title="画质">画质 ▾</button>
+            <button title="显示器">🖥 1 ▾</button>
+            <button title="缩放">适应窗口 ▾</button>
+            <button title="键盘">⌨ 键鼠</button>
+            <button title="剪贴板">📋</button>
+            <button title="音频">🔊</button>
+            <button title="文件">📁</button>
+            <button title="聊天">💬</button>
+            <button title="录制">⏺</button>
+            <button title="Ctrl+Alt+Del">⌥</button>
+            <button class="danger">断开</button>
+          </div>
+          <div class="screen-view"><div class="fake-desktop">远程画面区域</div></div>
+          <div class="rstat"><span>wins-nn · 直连</span><span>延迟 18ms</span><span>30 fps</span><span>H264</span></div>
+        </div>
+      </section>
+
+      <!-- ===== 文件传输：对应 file_manager_page.dart ===== -->
+      <section id="files" class="screen">
+        <div class="files">
+          <div class="pane"><div class="pane-h">本地 · C:\Users</div><ul><li>📁 Documents</li><li>📁 Downloads</li><li>📄 notes.txt</li></ul></div>
+          <div class="mid"><button class="btn primary">→</button><button class="btn ghost">←</button></div>
+          <div class="pane"><div class="pane-h">远程 · wins-nn</div><ul><li>📁 Desktop</li><li>📁 Videos</li><li>📄 report.docx</li></ul></div>
+        </div>
+      </section>
+
+      <!-- ===== 设置：对应 desktop_setting_page.dart ===== -->
+      <section id="settings" class="screen">
+        <div class="settings">
+          <ul class="stabs"><li class="on">通用</li><li>安全</li><li>网络</li><li>显示</li><li>账户</li><li>关于</li></ul>
+          <div class="card grow"><div class="card-h">网络</div>
+            <div class="kv"><label>ID 服务器</label><div class="val">118.89.72.160</div></div>
+            <div class="kv"><label>中继服务器</label><div class="val">118.89.72.160</div></div>
+            <div class="kv"><label>Key</label><div class="val">QzFtYL…fOh8=</div></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
