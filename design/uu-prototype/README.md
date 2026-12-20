@@ -1,31 +1,12 @@
-# UU 风格 UI 原型
+# RustDesk 现代桌面 UI 原型 (v3 · 原创优化版)
 
-纯静态原型，双击 `index.html` 即可预览（右上角可切换界面和深浅色）。**功能不变，只重做视觉和布局。**
+直接双击 [index.html](index.html) 预览。保留网易 UU 远程的极简通透质感，但针对 RustDesk 的真实场景（多设备管理、开发者/运维高频连接、原生终端、TCP 端口转发）做了 5 项结构性优化：
 
-## 原型界面 → Flutter 源文件
+1. **顶栏全局 Command / 快速连接（`Ctrl+K`）**：任意页面敲设备码回车直连，或搜设备名跳转，干掉冗余的「开始协助」二级页面。
+2. **左侧栏常驻「本机微型名片」**：本机 ID（一键复制）、临时密码（显隐/刷新）、自建中继状态常驻左下角，被控/主控均为 0 跳转。
+3. **设备工作台双栏（替代无意义的 App 快捷图标）**：左栏「一键会话预设」（极速桌面 / 无桌面终端 / 隐私屏 / 直连传文件），右栏「TCP 端口转发规则一键启停」。
+4. **控制界面「防误触呼吸微条 + 左/中/右吸附 + 右下角波形 HUD」**：彻底解决居中悬浮条遮挡远程浏览器/IDE 标签页的痛点，并支持同主机一键联动开终端/传文件。
+5. **终端界面运维增强**：`PROD` 顶部红条防误操作警示、一键左右分屏、深浅双主题独立切换、右侧「快捷指令 / 拖拽上传到当前目录」可折叠抽屉。
 
-| 原型界面 | 对应源文件（`flutter/lib/`） |
-|---|---|
-| 标题栏 | `desktop/widgets/titlebar_widget.dart` |
-| 侧边导航 + 主界面左栏（设备码/临时密码） | `desktop/pages/desktop_home_page.dart`（`buildLeftPane` / `buildIDBoard` / `buildPasswordBoard`） |
-| 连接输入框、文件传输/端口转发等入口 | `desktop/pages/connection_page.dart` |
-| 最近连接 / 收藏 / 地址簿卡片 | `common/widgets/peer_card.dart`、`peer_tab_page.dart` |
-| 远程会话工具栏 | `desktop/widgets/remote_toolbar.dart`、`desktop/pages/remote_page.dart` |
-| 文件传输 | `desktop/pages/file_manager_page.dart` |
-| 设置 | `desktop/pages/desktop_setting_page.dart` |
-| 颜色/圆角/字体 | `common.dart` 里的 `MyTheme`，对应本目录 `tokens.css` |
-
-## 落地到 Flutter 的建议顺序
-1. 先把 `tokens.css` 的颜色、圆角映射进 `MyTheme`（改一处，全局生效）。
-2. 改 `desktop_home_page.dart`：左栏改成侧边导航，主区放两张卡片。
-3. 改 `connection_page.dart` 和 peer 卡片样式。
-4. 最后改远程工具栏和设置页。
-
-每一步都只动 widget 的样式和布局，别动 `bind.*` 和 `gFFI` 相关的调用，这样功能逻辑不变，也方便以后合并上游。
-
-## 同步官方更新
-```
-git fetch upstream
-git merge upstream/master
-```
-UI 改动集中在 `flutter/lib/desktop/` 下，冲突通常集中在那里。
+## 对应 RustDesk Flutter 落地目录建议
+新 UI 独立放在 `flutter/lib/desktop/uu/`，通过薄开关接入原 `desktop_tab_page.dart`、`remote_toolbar.dart`、`terminal_page.dart`，最大化减少合并上游冲突。

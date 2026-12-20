@@ -1,30 +1,114 @@
-/* 设计令牌：后续一一对应 Flutter 的 ThemeData / MyTheme (flutter/lib/common.dart) */
+/* RustDesk 现代桌面 Design Tokens v3
+   融合 UU 远程的极简通透 + Linear/Raycast 的效率美学 */
 :root {
-  --primary: #4f6bff;
-  --primary-hover: #3f58e6;
-  --primary-soft: #eef1ff;
-  --success: #22c38e;
-  --danger: #ff5c5c;
-  --bg: #f4f6fb;
+  /* 品牌与语义色 */
+  --primary: #1677ff;
+  --primary-hover: #0958d9;
+  --primary-soft: #eaf3ff;
+  --primary-ring: rgba(22, 119, 255, 0.16);
+
+  --success: #10b981;
+  --success-bg: #e8faf3;
+  --warning: #f59e0b;
+  --warning-bg: #fef5e7;
+  --danger: #ef4444;
+  --danger-bg: #feecec;
+  --purple: #6366f1;
+  --purple-bg: #eef2ff;
+
+  /* 表面层级：冷中性灰侧栏 -> 纯白画布 -> 轻灰卡片 */
+  --canvas-outer: #0d1016;
+  --titlebar: #f3f5f8;
+  --sidebar: #f3f5f8;
+  --sidebar-hover: #e9edf3;
+  --sidebar-active: #e2e7f0;
   --surface: #ffffff;
-  --sidebar: #ffffff;
-  --text: #1f2430;
-  --text-sub: #7b8296;
-  --border: #e6e9f2;
-  --radius: 14px;
-  --radius-sm: 10px;
-  --shadow: 0 6px 24px rgba(31, 36, 48, 0.06);
-  --font: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+  --surface-sub: #f7f9fc;
+  --surface-hover: #f1f4f9;
+
+  /* 文字层级 */
+  --text: #141820;
+  --text-secondary: #4b5563;
+  --text-muted: #8490a3;
+  --text-disabled: #b4bcc9;
+
+  /* 线条、圆角与克制投影 */
+  --border: #e4e8f0;
+  --border-light: #edf0f5;
+  --divider: #e8ecf2;
+  --radius-win: 12px;
+  --radius-lg: 12px;
+  --radius-md: 8px;
+  --radius-sm: 6px;
+  --radius-pill: 999px;
+
+  --shadow-win: 0 28px 72px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+  --shadow-float: 0 14px 36px rgba(15, 23, 42, 0.22);
+
+  /* 终端双主题令牌（暗色默认 + 护眼浅色可选） */
+  --term-bg: #0f1218;
+  --term-surface: #161a23;
+  --term-border: #242a37;
+  --term-text: #e2e8f0;
+  --term-muted: #7a8599;
+  --term-prompt: #60a5fa;
+  --term-cyan: #22d3ee;
+  --term-green: #34d399;
+  --term-yellow: #fbbf24;
+  --term-red: #f87171;
+
+  --font-sans: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", "Consolas", ui-monospace, monospace;
 }
+
 :root.dark {
-  --primary: #6b82ff;
-  --primary-hover: #8094ff;
-  --primary-soft: #232a4a;
-  --bg: #14161c;
-  --surface: #1d2028;
-  --sidebar: #181b22;
-  --text: #eceff7;
-  --text-sub: #8d94a8;
-  --border: #2a2e39;
-  --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --primary-soft: rgba(59, 130, 246, 0.16);
+  --primary-ring: rgba(59, 130, 246, 0.26);
+
+  --success: #34d399;
+  --success-bg: rgba(52, 211, 153, 0.14);
+  --warning: #fbbf24;
+  --warning-bg: rgba(251, 191, 36, 0.15);
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.15);
+  --purple: #818cf8;
+  --purple-bg: rgba(129, 140, 248, 0.16);
+
+  --canvas-outer: #07090d;
+  --titlebar: #13161d;
+  --sidebar: #13161d;
+  --sidebar-hover: #1c212c;
+  --sidebar-active: #232937;
+  --surface: #181c24;
+  --surface-sub: #13171f;
+  --surface-hover: #202532;
+
+  --text: #eef1f7;
+  --text-secondary: #adb6c5;
+  --text-muted: #768094;
+  --text-disabled: #495264;
+
+  --border: #252b38;
+  --border-light: #202531;
+  --divider: #232936;
+
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.28);
+  --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.56);
+}
+
+/* 终端浅色护眼模式（独立切换） */
+.term-window.term-light {
+  --term-bg: #fafbfd;
+  --term-surface: #f1f4f9;
+  --term-border: #dfe4ee;
+  --term-text: #1e2430;
+  --term-muted: #6b7688;
+  --term-prompt: #1677ff;
+  --term-cyan: #0891b2;
+  --term-green: #059669;
+  --term-yellow: #b45309;
+  --term-red: #dc2626;
 }

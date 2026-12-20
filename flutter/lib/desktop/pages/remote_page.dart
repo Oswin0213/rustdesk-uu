@@ -21,6 +21,8 @@ import '../../models/shortcut_model.dart';
 import '../../common/shared_state.dart';
 import '../../utils/image.dart';
 import '../widgets/remote_toolbar.dart';
+import '../uu/uu_remote_hud.dart';
+import '../uu/uu_tokens.dart';
 import '../widgets/kb_layout_type_chooser.dart';
 import '../widgets/tabbar_widget.dart';
 import 'macos_full_screen_focus_recovery.dart';
@@ -793,6 +795,8 @@ class _RemotePageState extends State<RemotePage>
                         ])
                       : remoteToolbar(context)),
               _ffi.ffiModel.pi.isSet.isFalse ? emptyOverlay() : Offstage(),
+              if (kUseUuUi && _ffi.ffiModel.pi.isSet.isTrue)
+                UuRemoteHud(peerId: widget.id),
             ],
           ),
         ],

@@ -2,133 +2,667 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<title>RustDesk · UU 风格 UI 原型</title>
+<title>RustDesk · 现代极简桌面原型 v3</title>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="stylesheet" href="tokens.css" />
 <link rel="stylesheet" href="app.css" />
 </head>
 <body>
-<!-- 原型切换条（仅原型用，不对应真实功能） -->
+
+<!-- 原型预览控制条 -->
 <div class="proto-bar">
-  <b>UI 原型</b>
-  <button data-screen="home" class="on">主界面</button>
-  <button data-screen="remote">远程会话</button>
-  <button data-screen="files">文件传输</button>
-  <button data-screen="settings">设置</button>
-  <button id="theme">深色/浅色</button>
+  <span class="tag">原创优化版 v3 · UU 质感 × 开发者效率</span>
+  <button data-win="main" class="on">主窗口</button>
+  <button data-win="remote">控制界面</button>
+  <button data-win="terminal">终端界面</button>
+  <button data-win="files">文件传输</button>
+  <button id="theme-toggle">深色 / 浅色</button>
+  <span class="hint">按 <kbd>Ctrl</kbd>+<kbd>K</kbd> 呼出全局快速连接面板</span>
 </div>
 
-<div class="window">
-  <!-- 标题栏：对应 titlebar_widget.dart -->
-  <header class="titlebar">
-    <div class="brand"><span class="logo">R</span> RustDesk</div>
-    <div class="spacer"></div>
-    <span class="status ok"><i></i> 已就绪 · 自建服务器</span>
-    <div class="winctl"><span>—</span><span>▢</span><span>✕</span></div>
-  </header>
+<!-- ===================================================================
+     窗口 1：主窗口
+     核心优化：顶栏居中 Command/快速连接 + 左下常驻本机名片 + 右侧设备工作台
+     =================================================================== -->
+<div id="win-main" class="win-wrap show">
+  <div class="window">
+    <header class="titlebar">
+      <div class="brand">
+        <span class="brand-mark">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </span>
+        RustDesk
+      </div>
 
-  <div class="body">
-    <!-- 侧边导航：对应 desktop_home_page.dart 左栏 + 设置入口 -->
-    <nav class="sidebar">
-      <a class="nav on" data-go="home"><em>🖥</em>远程控制</a>
-      <a class="nav" data-go="devices"><em>📋</em>设备列表</a>
-      <a class="nav" data-go="files"><em>📁</em>文件传输</a>
-      <a class="nav" data-go="remote"><em>🔗</em>端口转发</a>
-      <div class="grow"></div>
-      <a class="nav" data-go="settings"><em>⚙</em>设置</a>
-    </nav>
+      <!-- 优化 1：顶栏全局搜索 / 直接输入设备码连接（干掉专门的“开始协助”二级页面） -->
+      <button id="open-cmd" class="cmd-trigger" title="搜索设备或直接输入对方设备码连接 (Ctrl+K)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>输入对方设备码连接，或搜索设备...</span>
+        <kbd>Ctrl K</kbd>
+      </button>
 
-    <main>
-      <!-- ===== 主界面 ===== -->
-      <section id="home" class="screen show">
-        <div class="grid2">
-          <!-- 本机：对应 buildIDBoard / buildPasswordBoard -->
-          <div class="card hero">
-            <div class="card-h">本机设备 <small>允许他人控制这台电脑</small></div>
-            <div class="kv">
-              <label>设备码 (ID)</label>
-              <div class="val big">123 456 789 <button class="ico" title="复制">⧉</button><button class="ico" title="更多">⋮</button></div>
+      <div class="tb-actions">
+        <button class="tb-icon" title="活动会话" data-win="remote">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M7 20h12a2 2 0 0 0 2-2V8"/></svg>
+        </button>
+        <button class="tb-icon" title="打开终端窗口" data-win="terminal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        </button>
+        <button class="tb-icon" title="设置" data-page="settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+      <span class="tb-sep"></span>
+      <div class="winctl">
+        <button>—</button><button>▢</button><button class="close">✕</button>
+      </div>
+    </header>
+
+    <div class="main-body">
+      <aside class="sidebar">
+        <div class="sidebar-scroll">
+          <!-- 分组 1：常用设备 -->
+          <div class="nav-group">
+            <div class="nav-group-h" data-toggle-group>
+              <span>我的设备</span>
+              <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
             </div>
-            <div class="kv">
-              <label>临时密码</label>
-              <div class="val">a8Kd92xQ <button class="ico" title="复制">⧉</button><button class="ico" title="刷新">⟳</button><button class="ico" title="修改密码">✎</button></div>
+            <div class="nav-items">
+              <div class="nav-item on" data-device="wins-nn">
+                <span class="os-ico blue">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+                </span>
+                <span class="name">WINS-NN</span>
+                <span class="sdot on"></span>
+              </div>
+              <div class="nav-item" data-device="macbook">
+                <span class="os-ico">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
+                </span>
+                <span class="name">MacBook Pro</span>
+                <span class="sdot on"></span>
+              </div>
+              <div class="nav-item" data-device="ubuntu">
+                <span class="os-ico">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                </span>
+                <span class="name">ubuntu-prod</span>
+                <span class="env-dot prod">PROD</span>
+                <span class="sdot on"></span>
+              </div>
+              <div class="nav-item" data-device="oswin">
+                <span class="os-ico">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+                </span>
+                <span class="name">OSWIN</span>
+                <span class="sdot"></span>
+              </div>
             </div>
-            <div class="tip">将设备码和密码告诉对方即可被控制（对应 <code>desk_tip</code>）。</div>
           </div>
 
-          <!-- 控制他人：对应 connection_page.dart -->
-          <div class="card connect">
-            <div class="card-h">远程控制 <small>输入对方设备码</small></div>
-            <div class="input-row">
-              <input placeholder="输入对方设备码 / IP" value="1235875922" />
-              <button class="btn primary">连接</button>
+          <!-- 分组 2：目录视图 -->
+          <div class="nav-group">
+            <div class="nav-group-h" data-toggle-group>
+              <span>设备管理</span>
+              <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
             </div>
-            <div class="sub-actions">
-              <button class="btn ghost">📁 文件传输</button>
-              <button class="btn ghost">🔌 端口转发</button>
-              <button class="btn ghost">📷 查看摄像头</button>
-              <button class="btn ghost">⌨ 终端</button>
+            <div class="nav-items">
+              <div class="nav-item" data-page="all-devices">
+                <span class="os-ico blue">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/></svg>
+                </span>
+                <span class="name">全部设备</span>
+              </div>
+              <div class="nav-item" data-page="all-devices">
+                <span class="os-ico">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v18l-7-4-7 4V4z"/></svg>
+                </span>
+                <span class="name">收藏与地址簿</span>
+              </div>
+              <div class="nav-item" data-page="all-devices">
+                <span class="os-ico">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+                </span>
+                <span class="name">局域网发现</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- 最近会话 / 收藏 / 地址簿：对应 peer 卡片 -->
-        <div class="tabs"><a class="on">最近连接</a><a>收藏</a><a>局域网</a><a>地址簿</a><div class="grow"></div><input class="search" placeholder="搜索设备" /></div>
-        <div class="peers">
-          <div class="peer"><div class="thumb win"></div><div class="meta"><b>wins-nn</b><span>1235875922 · Windows 11</span></div><i class="dot on"></i></div>
-          <div class="peer"><div class="thumb win2"></div><div class="meta"><b>oswin</b><span>375889104 · Windows 10</span></div><i class="dot on"></i></div>
-          <div class="peer add"><span>＋</span>添加设备</div>
-        </div>
-      </section>
-
-      <!-- ===== 设备列表 ===== -->
-      <section id="devices" class="screen"><div class="card"><div class="card-h">设备列表 <small>与「最近连接 / 地址簿」共用同一数据源</small></div><p class="muted">占位：沿用 peer_tab_page 逻辑，仅换卡片样式。</p></div></section>
-
-      <!-- ===== 远程会话：对应 remote_page.dart / remote_toolbar.dart ===== -->
-      <section id="remote" class="screen">
-        <div class="remote">
-          <div class="rtool">
-            <span class="pin">📌</span>
-            <button title="画质">画质 ▾</button>
-            <button title="显示器">🖥 1 ▾</button>
-            <button title="缩放">适应窗口 ▾</button>
-            <button title="键盘">⌨ 键鼠</button>
-            <button title="剪贴板">📋</button>
-            <button title="音频">🔊</button>
-            <button title="文件">📁</button>
-            <button title="聊天">💬</button>
-            <button title="录制">⏺</button>
-            <button title="Ctrl+Alt+Del">⌥</button>
-            <button class="danger">断开</button>
+        <!-- 优化 2：常驻本机微型名片（0 跳转查看本机设备码、临时密码与中继状态） -->
+        <div class="my-desk-card">
+          <div class="my-desk-top">
+            <span>本机设备码</span>
+            <span class="relay-status"><i></i>自建就绪</span>
           </div>
-          <div class="screen-view"><div class="fake-desktop">远程画面区域</div></div>
-          <div class="rstat"><span>wins-nn · 直连</span><span>延迟 18ms</span><span>30 fps</span><span>H264</span></div>
-        </div>
-      </section>
-
-      <!-- ===== 文件传输：对应 file_manager_page.dart ===== -->
-      <section id="files" class="screen">
-        <div class="files">
-          <div class="pane"><div class="pane-h">本地 · C:\Users</div><ul><li>📁 Documents</li><li>📁 Downloads</li><li>📄 notes.txt</li></ul></div>
-          <div class="mid"><button class="btn primary">→</button><button class="btn ghost">←</button></div>
-          <div class="pane"><div class="pane-h">远程 · wins-nn</div><ul><li>📁 Desktop</li><li>📁 Videos</li><li>📄 report.docx</li></ul></div>
-        </div>
-      </section>
-
-      <!-- ===== 设置：对应 desktop_setting_page.dart ===== -->
-      <section id="settings" class="screen">
-        <div class="settings">
-          <ul class="stabs"><li class="on">通用</li><li>安全</li><li>网络</li><li>显示</li><li>账户</li><li>关于</li></ul>
-          <div class="card grow"><div class="card-h">网络</div>
-            <div class="kv"><label>ID 服务器</label><div class="val">118.89.72.160</div></div>
-            <div class="kv"><label>中继服务器</label><div class="val">118.89.72.160</div></div>
-            <div class="kv"><label>Key</label><div class="val">QzFtYL…fOh8=</div></div>
+          <div class="my-desk-id mono">
+            <span>123 456 789</span>
+            <button class="mini-ico-btn" id="copy-id" title="复制本机设备码">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
+          </div>
+          <div class="my-desk-pwd">
+            <span class="mono" id="temp-pwd">••••••••</span>
+            <div style="display:flex;gap:2px">
+              <button class="mini-ico-btn" id="toggle-pwd" title="显示/隐藏临时密码">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+              <button class="mini-ico-btn" id="refresh-pwd" title="刷新临时密码">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              </button>
+            </div>
           </div>
         </div>
-      </section>
-    </main>
+
+        <div class="sidebar-foot">
+          <div class="nav-item" data-page="settings">
+            <span class="os-ico">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </span>
+            <span class="name">设置</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右侧纯白主画布 -->
+      <main class="stage">
+        <!-- 页面 A：设备工作台（保留 UU 极简 Hero，但下半区全面升级为实用工作台） -->
+        <section id="page-device" class="page show">
+          <div class="dev-header">
+            <span id="dev-badge" class="status-badge online">在线</span>
+            <h1 id="dev-name" class="dev-title">WINS-NN</h1>
+            <span id="dev-env" class="env-badge dev">DEV</span>
+            <span id="dev-meta" class="dev-sub mono">123 587 5922 · Windows 11 Workstation</span>
+            <div class="dev-header-right">
+              <button class="btn-ghost-sm" data-win="terminal">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                终端
+              </button>
+              <button class="btn-primary-sm" data-win="remote">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
+                连接桌面
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-card">
+            <div id="hero-preview" class="hero-preview" data-win="remote">
+              <div id="hero-wallpaper" class="wallpaper win11"></div>
+              <div class="hero-overlay">
+                <button id="hero-cta" class="hero-cta">
+                  <span id="hero-cta-text">立即远程控制 · P2P 直连</span>
+                </button>
+              </div>
+              <span id="hero-chip" class="hero-meta-chip mono">P2P 直连 · 12ms · 2560×1440</span>
+            </div>
+
+            <div class="hero-actions">
+              <button class="hero-act" data-win="files">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                文件传输
+              </button>
+              <button class="hero-act" data-win="terminal">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 9 11 12 7 15"/><line x1="13" y1="15" x2="17" y2="15"/></svg>
+                原生终端
+              </button>
+              <button class="hero-act" data-win="remote">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="14" rx="2"/><polygon points="10 8 15 11 10 14 10 8" fill="currentColor" stroke="none"/></svg>
+                仅观看
+              </button>
+              <button class="hero-act">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+                电源 / WOL
+              </button>
+              <button class="hero-act hero-act-more" title="查看摄像头 / 编辑别名 / 属性">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- 优化 3：替代无意义的 App 快捷启动 -> 真实高效的双栏工作台 -->
+          <div class="workbench-grid">
+            <div class="wb-panel">
+              <div class="wb-head">
+                <h4>一键会话预设</h4>
+                <span>按场景直达</span>
+              </div>
+              <div class="preset-grid">
+                <button class="preset-card" data-win="remote">
+                  <span class="preset-ico">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                  </span>
+                  <div><b>极速桌面</b><span>60fps · H.265</span></div>
+                </button>
+                <button class="preset-card" data-win="terminal">
+                  <span class="preset-ico green">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                  </span>
+                  <div><b>无桌面终端</b><span>零渲染极速接入</span></div>
+                </button>
+                <button class="preset-card" data-win="remote">
+                  <span class="preset-ico purple">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                  </span>
+                  <div><b>隐私屏控制</b><span>自动黑屏被控端</span></div>
+                </button>
+                <button class="preset-card" data-win="files">
+                  <span class="preset-ico amber">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                  </span>
+                  <div><b>直连传文件</b><span>跳过画面直传</span></div>
+                </button>
+              </div>
+            </div>
+
+            <div class="wb-panel">
+              <div class="wb-head">
+                <h4>端口转发规则 (TCP Tunnel)</h4>
+                <span class="mono">2 条已配置</span>
+              </div>
+              <div class="tunnel-list">
+                <div class="tunnel-row">
+                  <div>
+                    <b>PostgreSQL 数据库</b>
+                    <span class="mono">127.0.0.1:5432 → 远程 :5432</span>
+                  </div>
+                  <div class="switch" data-toggle-switch></div>
+                </div>
+                <div class="tunnel-row">
+                  <div>
+                    <b>本地开发服务</b>
+                    <span class="mono">127.0.0.1:3000 → 远程 :3000</span>
+                  </div>
+                  <div class="switch off" data-toggle-switch></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 页面 B：全部设备网格 -->
+        <section id="page-all-devices" class="page">
+          <div class="toolbar-row">
+            <div class="seg-tabs">
+              <button class="on">全部 (4)</button>
+              <button>在线 (3)</button>
+              <button>收藏</button>
+              <button>局域网</button>
+            </div>
+            <div class="grow"></div>
+            <button class="btn-primary-sm" id="open-cmd-2">＋ 新建连接</button>
+          </div>
+          <div class="peer-grid">
+            <div class="peer-card" data-device="wins-nn">
+              <div class="peer-thumb">
+                <div class="wallpaper win11"></div>
+                <div class="peer-hover-bar">
+                  <button class="primary" data-win="remote">桌面</button>
+                  <button data-win="terminal">终端</button>
+                  <button data-win="files">文件</button>
+                </div>
+              </div>
+              <div class="peer-meta">
+                <div><b>WINS-NN</b><span class="mono">123 587 5922 · 12ms</span></div>
+                <span class="status-badge online">在线</span>
+              </div>
+            </div>
+            <div class="peer-card" data-device="macbook">
+              <div class="peer-thumb">
+                <div class="wallpaper macos"></div>
+                <div class="peer-hover-bar">
+                  <button class="primary" data-win="remote">桌面</button>
+                  <button data-win="terminal">终端</button>
+                  <button data-win="files">文件</button>
+                </div>
+              </div>
+              <div class="peer-meta">
+                <div><b>MacBook Pro</b><span class="mono">889 412 031 · 18ms</span></div>
+                <span class="status-badge online">在线</span>
+              </div>
+            </div>
+            <div class="peer-card" data-device="ubuntu">
+              <div class="peer-thumb">
+                <div class="wallpaper linux"></div>
+                <div class="peer-hover-bar">
+                  <button class="primary" data-win="terminal">终端</button>
+                  <button data-win="remote">桌面</button>
+                  <button data-win="files">文件</button>
+                </div>
+              </div>
+              <div class="peer-meta">
+                <div><b>ubuntu-prod</b><span class="mono">504 221 910 · PROD</span></div>
+                <span class="status-badge online">在线</span>
+              </div>
+            </div>
+            <div class="peer-card" data-device="oswin">
+              <div class="peer-thumb">
+                <div class="wallpaper win11" style="filter:grayscale(.35)"></div>
+                <div class="peer-hover-bar"><button>唤醒 (WOL)</button></div>
+              </div>
+              <div class="peer-meta">
+                <div><b>OSWIN</b><span class="mono">375 889 104 · 离线</span></div>
+                <span class="status-badge offline">离线</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 页面 C：设置 -->
+        <section id="page-settings" class="page">
+          <div class="dev-header"><h1 class="dev-title">设置</h1></div>
+          <div class="settings-wrap">
+            <div class="settings-nav">
+              <button class="on">网络与中继</button>
+              <button>常规</button>
+              <button>安全与密码</button>
+              <button>画面与编码</button>
+              <button>快捷键</button>
+            </div>
+            <div class="settings-body">
+              <div class="setting-row">
+                <div><b>自建 ID / 中继服务器</b><span class="mono">118.89.72.160 · 已验证 Key</span></div>
+                <button class="btn-ghost-sm">修改</button>
+              </div>
+              <div class="setting-row">
+                <div><b>优先局域网直连 (Direct IP)</b><span>同局域网跳过中继，延迟低至 1~3ms</span></div>
+                <div class="switch" data-toggle-switch></div>
+              </div>
+              <div class="setting-row">
+                <div><b>硬件编解码 (NVENC / QSV / VideoToolbox)</b><span>高帧率模式下显著降低 CPU 占用</span></div>
+                <div class="switch" data-toggle-switch></div>
+              </div>
+              <div class="setting-row">
+                <div><b>控制界面默认启用「防误触微条」</b><span>收起悬浮栏防止遮挡远程浏览器标签页</span></div>
+                <div class="switch" data-toggle-switch></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- 全局 Command Palette 弹层（Ctrl+K 或点击顶栏搜索） -->
+    <div id="cmd-backdrop" class="cmd-backdrop">
+      <div class="cmd-modal">
+        <div class="cmd-input-row">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--primary)"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="cmd-input" placeholder="输入 9 位设备码 / IP 直接连接，或搜索设备名..." />
+          <kbd style="font-size:11px;color:var(--text-muted)">ESC</kbd>
+        </div>
+        <div class="cmd-list">
+          <div class="cmd-sec">直接发起新连接</div>
+          <div class="cmd-item" data-win="remote">
+            <span>🔗 连接设备码 <strong class="mono" id="cmd-preview-id">123 587 5922</strong>（远程桌面）</span>
+            <span class="sub">Enter</span>
+          </div>
+          <div class="cmd-item" data-win="terminal">
+            <span>⌨️ 以原生终端接入 <strong class="mono">ubuntu-prod</strong></span>
+            <span class="sub">Shift + Enter</span>
+          </div>
+          <div class="cmd-sec">最近设备</div>
+          <div class="cmd-item" data-device="wins-nn">
+            <span>WINS-NN · Windows 11</span>
+            <span class="sub mono">在线 · 12ms</span>
+          </div>
+          <div class="cmd-item" data-device="macbook">
+            <span>MacBook Pro · macOS</span>
+            <span class="sub mono">在线 · 18ms</span>
+          </div>
+          <div class="cmd-item" data-device="ubuntu">
+            <span>ubuntu-prod · Ubuntu 24.04 (PROD)</span>
+            <span class="sub mono">在线 · 14ms</span>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
+
+<!-- ===================================================================
+     窗口 2：远程控制界面
+     核心优化：可吸附左/中/右的防误触微条 + 联动开终端/传文件 + 右下角波形 HUD
+     =================================================================== -->
+<div id="win-remote" class="win-wrap">
+  <div class="window remote-window">
+    <header class="remote-titlebar">
+      <div class="session-tabs">
+        <div class="session-tab on"><span class="dot"></span><span>WINS-NN</span></div>
+        <div class="session-tab"><span class="dot"></span><span>MacBook Pro</span></div>
+      </div>
+      <div class="grow"></div>
+      <button class="term-tool" id="dock-pos-btn">工具栏位置: 居中</button>
+      <button class="term-tool" id="dock-stealth-btn">防误触微条</button>
+      <button class="term-tool" id="toggle-hud">波形 HUD</button>
+      <button class="term-tool" data-win="main">主窗口</button>
+      <div class="winctl" style="margin-left:4px"><button>—</button><button>▢</button><button class="close">✕</button></div>
+    </header>
+
+    <div class="remote-canvas">
+      <!-- 优化 4：可吸附左/中/右 + 可收缩为 6px 防误触呼吸微条 -->
+      <div id="dock-wrap" class="float-dock-wrap">
+        <button id="edge-handle" class="edge-handle" title="点击展开控制岛"></button>
+        <div class="float-dock">
+          <button id="collapse-to-edge" class="dock-btn" title="收起为防误触微条（不挡远程标签页）">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+          </button>
+          <span class="dock-sep"></span>
+          <button class="dock-btn">屏幕 1</button>
+          <button class="dock-btn active-blue" data-pop="pop-quality">超清 60fps ▾</button>
+          <button class="dock-btn" data-pop="pop-keys">快捷键 ▾</button>
+          <button class="dock-btn" title="音频传输">🔊</button>
+          <button class="dock-btn" title="隐私屏">隐私屏</button>
+          <span class="dock-sep"></span>
+          <!-- 同主机一键联动，不必切回主窗口 -->
+          <button class="dock-btn" data-win="terminal" title="在同主机打开原生终端">终端</button>
+          <button class="dock-btn" data-win="files" title="在同主机打开文件传输">文件</button>
+          <span class="dock-sep"></span>
+          <button class="dock-btn danger" data-win="main">断开</button>
+        </div>
+
+        <div id="pop-quality" class="dock-popover">
+          <div class="pop-title">画面模式</div>
+          <div class="pop-grid">
+            <button class="pop-chip">流畅</button>
+            <button class="pop-chip">高清</button>
+            <button class="pop-chip on">超清 4:4:4</button>
+          </div>
+          <div class="pop-title">帧率上限</div>
+          <div class="pop-grid">
+            <button class="pop-chip">30 fps</button>
+            <button class="pop-chip on">60 fps</button>
+            <button class="pop-chip">120 fps</button>
+          </div>
+        </div>
+
+        <div id="pop-keys" class="dock-popover">
+          <div class="pop-title">发送远程组合键</div>
+          <div class="pop-grid" style="grid-template-columns:repeat(2,1fr)">
+            <button class="pop-chip">Ctrl + Alt + Del</button>
+            <button class="pop-chip">Win + L 锁屏</button>
+            <button class="pop-chip">任务管理器</button>
+            <button class="pop-chip">同步剪贴板</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 优化 5：右下角轻量性能 HUD + 实时延迟 Sparkline 波形 -->
+      <div id="perf-hud" class="perf-hud mono">
+        <span class="ok">● 直连</span>
+        <svg width="46" height="14" viewBox="0 0 46 14" fill="none">
+          <polyline points="0,10 6,8 12,11 18,6 24,7 30,9 36,5 42,6 46,6" stroke="#34d399" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>12ms</span>
+        <span class="sep">|</span>
+        <span>60fps</span>
+        <span class="sep">|</span>
+        <span>H.265</span>
+      </div>
+
+      <div class="remote-desktop-mock">
+        <div class="mock-browser">
+          <div class="mock-browser-tabs">
+            <div class="mock-btab on">rustdesk-uu · GitHub</div>
+            <div class="mock-btab">生产监控面板</div>
+            <div class="mock-btab">本地文档</div>
+          </div>
+          <div class="mock-browser-body">
+            <p style="font-weight:600;color:#0f172a;margin-bottom:8px">为什么要做「防误触微条」+「位置吸附」？</p>
+            <p>试着点击上方工具栏的 <strong>收起箭头</strong> 或顶栏的 <strong>防误触微条 / 工具栏位置</strong>：</p>
+            <p>传统居中悬浮条正好压在远程浏览器和 IDE 的标签页上；收成 6px 极细呼吸条或吸附到右侧后，整个顶部操作区彻底解放，不误触也不裁切画面。</p>
+          </div>
+        </div>
+        <div class="mock-taskbar">
+          <span class="tb-app blue"></span><span class="tb-app"></span><span class="tb-app"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================================
+     窗口 3：终端界面
+     核心优化：PROD 红色安全条 + 一键左右分屏 + 深浅双主题 + 快捷指令/SFTP抽屉
+     =================================================================== -->
+<div id="win-terminal" class="win-wrap">
+  <div id="term-window" class="window term-window">
+    <header class="term-titlebar">
+      <div class="term-tabs">
+        <div class="term-tab on dev-env" data-ttab="ps">
+          <span class="env-pill dev">DEV</span>
+          <span>WINS-NN · PowerShell</span>
+        </div>
+        <div class="term-tab prod-env" data-ttab="bash">
+          <span class="env-pill prod">PROD</span>
+          <span>ubuntu-prod · bash</span>
+        </div>
+      </div>
+      <div class="grow"></div>
+      <button class="term-tool" id="term-split-btn">分屏</button>
+      <button class="term-tool" id="term-theme-btn">浅色终端</button>
+      <button class="term-tool" data-win="remote">切远程桌面</button>
+      <button class="term-tool" data-win="main">主窗口</button>
+      <div class="winctl" style="margin-left:4px"><button>—</button><button>▢</button><button class="close">✕</button></div>
+    </header>
+
+    <div class="term-subbar">
+      <span class="term-pill mono">● 直连 · 14ms</span>
+      <span id="term-host-info" class="mono">123 587 5922 · Windows 11 · UTF-8</span>
+      <div class="grow"></div>
+      <button class="term-tool" id="term-clear">清屏</button>
+      <button class="term-tool on" id="toggle-term-side">运维抽屉</button>
+    </div>
+
+    <div class="term-body">
+      <div id="term-panes" class="term-panes">
+        <div class="term-main" id="term-main">
+          <div class="term-output" id="term-output"></div>
+          <div class="term-input-line">
+            <span id="term-prompt" class="t-prompt">PS C:\Users\Admin&gt;</span>
+            <input id="term-input" autocomplete="off" spellcheck="false" placeholder="输入命令回车（help / ls / status / clear）" />
+          </div>
+        </div>
+        <!-- 分屏副终端演示 -->
+        <div class="term-split-pane">
+          <div class="t-dim"># 分屏副窗：实时日志跟踪 (tail -f)</div>
+          <div style="margin-top:8px"><span class="t-ok">[12:41:02]</span> p2p hole punch succeeded (12ms)</div>
+          <div><span class="t-ok">[12:41:05]</span> video codec: H265 HW (60fps)</div>
+          <div><span class="t-path">[12:41:12]</span> tunnel 127.0.0.1:5432 active</div>
+          <div><span class="t-dim">[12:41:20]</span> heartbeat ok</div>
+        </div>
+      </div>
+
+      <!-- 可切换「快捷指令 / 拖拽上传到当前目录」的轻抽屉 -->
+      <aside id="term-side" class="term-side">
+        <div class="side-tabs">
+          <button class="on" data-side="snippets">快捷指令</button>
+          <button data-side="upload">快传文件</button>
+        </div>
+
+        <div id="side-snippets" class="side-panel show">
+          <div class="mini-metrics">
+            <div class="metric-box"><b>18%</b><span>CPU</span></div>
+            <div class="metric-box"><b>42%</b><span>内存</span></div>
+            <div class="metric-box"><b>14ms</b><span>延迟</span></div>
+          </div>
+          <button class="snippet-btn" data-cmd="status"><b>主机与网络概况</b><code>status</code></button>
+          <button class="snippet-btn" data-cmd="ls"><b>列出当前目录</b><code>ls -la</code></button>
+          <button class="snippet-btn" data-cmd="git status"><b>检查 Git 状态</b><code>git status -sb</code></button>
+          <button class="snippet-btn" data-cmd="services"><b>查看 RustDesk 服务</b><code>sc query rustdesk</code></button>
+        </div>
+
+        <div id="side-upload" class="side-panel">
+          <div class="dropzone">
+            <b>拖入本地文件直接上传</b>
+            自动投递至当前终端工作目录<br/>
+            <span class="mono" style="color:var(--term-cyan)">C:\Users\Admin</span>
+          </div>
+          <button class="term-tool" style="justify-content:center;height:32px" data-win="files">打开完整双栏文件管理器</button>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="term-statusbar mono">
+      <span>加密: NaCl / Ed25519</span>
+      <span>120 × 34</span>
+      <span class="grow"></span>
+      <span>提示：切换 PROD 标签可查看顶部防误操作红色警示条</span>
+    </footer>
+  </div>
+</div>
+
+<!-- ===================================================================
+     窗口 4：文件传输界面
+     =================================================================== -->
+<div id="win-files" class="win-wrap">
+  <div class="window">
+    <header class="titlebar">
+      <div class="brand">
+        <span class="brand-mark">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        </span>
+        文件传输 · WINS-NN
+      </div>
+      <div class="grow"></div>
+      <button class="btn-ghost-sm" data-win="terminal">同主机开终端</button>
+      <button class="btn-ghost-sm" data-win="main">返回主窗口</button>
+      <div class="winctl"><button>—</button><button>▢</button><button class="close">✕</button></div>
+    </header>
+
+    <div class="files-body">
+      <div class="file-pane">
+        <div class="file-pane-h"><span>本地电脑</span><span class="mono" style="font-weight:400;color:var(--text-muted)">D:\</span></div>
+        <div class="file-path">D:\projects\rustdesk-uu\release</div>
+        <div class="file-list">
+          <div class="file-row selected"><span>📁 dist-windows</span><span class="size">目录</span></div>
+          <div class="file-row"><span>📄 rustdesk-uu-setup.exe</span><span class="size mono">24.8 MB</span></div>
+          <div class="file-row"><span>📄 config-backup.toml</span><span class="size mono">4.2 KB</span></div>
+        </div>
+      </div>
+      <div class="files-mid">
+        <button class="primary" title="发送到远程">→</button>
+        <button title="下载到本地">←</button>
+      </div>
+      <div class="file-pane">
+        <div class="file-pane-h"><span>远程 · WINS-NN</span><span class="mono" style="font-weight:400;color:var(--text-muted)">C:\</span></div>
+        <div class="file-path">C:\Users\Admin\Desktop</div>
+        <div class="file-list">
+          <div class="file-row"><span>📁 Logs</span><span class="size">目录</span></div>
+          <div class="file-row"><span>📄 deploy.ps1</span><span class="size mono">3.6 KB</span></div>
+          <div class="file-row"><span>📄 benchmark.csv</span><span class="size mono">1.4 MB</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="files-foot">
+      <span>正在发送 rustdesk-uu-setup.exe</span>
+      <div class="progress"><i></i></div>
+      <span class="mono">68% · 86.4 MB/s</span>
+      <div class="grow"></div>
+      <button class="btn-ghost-sm" style="height:28px">暂停</button>
+    </div>
+  </div>
+</div>
+
 <script src="app.js"></script>
 </body>
 </html>

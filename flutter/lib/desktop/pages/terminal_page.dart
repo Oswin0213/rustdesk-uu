@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
+import 'package:flutter_hbb/desktop/uu/uu_terminal_chrome.dart';
+import 'package:flutter_hbb/desktop/uu/uu_tokens.dart';
 import 'package:flutter_hbb/models/model.dart';
 import 'package:flutter_hbb/models/terminal_model.dart';
 import 'package:flutter_hbb/models/terminal_mouse_handler.dart';
@@ -201,36 +203,47 @@ class _TerminalPageState extends State<TerminalPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final terminalView = LayoutBuilder(
+      builder: (context, constraints) {
+        final heightPx = constraints.maxHeight;
+        return TerminalMouseInteraction(
+          _terminalModel.terminal,
+          controller: _terminalModel.terminalController,
+          focusNode: _terminalFocusNode,
+          // Note: autofocus is not used here because focus is managed manually
+          // via _onTabStateChanged() to handle tab switching properly.
+          backgroundOpacity: 1.0,
+          padding: _calculatePadding(heightPx),
+          onSecondaryTapDown: (details, offset) async {
+            final selection = _terminalModel.terminalController.selection;
+            if (selection != null) {
+              final text = _terminalModel.terminal.buffer.getText(selection);
+              _terminalModel.terminalController.clearSelection();
+              await Clipboard.setData(ClipboardData(text: text));
+            } else {
+              final data = await Clipboard.getData('text/plain');
+              final text = data?.text;
+              if (text != null) {
+                _terminalModel.terminal.paste(text);
+              }
+            }
+          },
+        );
+      },
+    );
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final heightPx = constraints.maxHeight;
-          return TerminalMouseInteraction(
-            _terminalModel.terminal,
-            controller: _terminalModel.terminalController,
-            focusNode: _terminalFocusNode,
-            // Note: autofocus is not used here because focus is managed manually
-            // via _onTabStateChanged() to handle tab switching properly.
-            backgroundOpacity: 1.0,
-            padding: _calculatePadding(heightPx),
-            onSecondaryTapDown: (details, offset) async {
-              final selection = _terminalModel.terminalController.selection;
-              if (selection != null) {
-                final text = _terminalModel.terminal.buffer.getText(selection);
-                _terminalModel.terminalController.clearSelection();
-                await Clipboard.setData(ClipboardData(text: text));
-              } else {
-                final data = await Clipboard.getData('text/plain');
-                final text = data?.text;
-                if (text != null) {
-                  _terminalModel.terminal.paste(text);
-                }
-              }
-            },
-          );
-        },
-      ),
+      body: kUseUuUi
+          ? UuTerminalChrome(
+              peerId: widget.id,
+              onSendCommand: (cmd) {
+                _terminalModel.terminal.paste('$cmd\n');
+                _terminalFocusNode.requestFocus();
+              },
+              terminalBody: terminalView,
+            )
+          : terminalView,
     );
   }
 
