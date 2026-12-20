@@ -13,3 +13,4 @@ jobs:
     with:
       upload-artifact: true
       upload-tag: "nightly"
+      # Triggered via workflow_dispatch for custom UI builds
