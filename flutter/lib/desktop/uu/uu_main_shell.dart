@@ -1,13 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
-import 'package:flutter_hbb/common/widgets/peer_tab_page.dart';
-import 'package:flutter_hbb/common/widgets/peers_view.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
+import 'package:flutter_hbb/models/ab_model.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
@@ -18,9 +18,10 @@ import 'package:window_manager/window_manager.dart';
 
 import 'uu_command_palette.dart';
 import 'uu_device_workbench.dart';
+import 'uu_peers_grid.dart';
 import 'uu_tokens.dart';
 
-enum _UuNavSection { device, allDevices, settings }
+enum _UuNavSection { device, allDevices, favorites, lan, addressBook, settings }
 
 class _OpenCommandPaletteIntent extends Intent {
   const _OpenCommandPaletteIntent();
@@ -45,8 +46,9 @@ class UuMainShell extends StatefulWidget {
 }
 
 class _UuMainShellState extends State<UuMainShell> {
-  late final Peers _recentPeers;
   StreamSubscription<DesktopTabState>? _tabSub;
+  Timer? _statusTimer;
+  Timer? _onlineTimer;
 
   _UuNavSection _section = _UuNavSection.device;
   String? _selectedPeerId;
@@ -56,22 +58,43 @@ class _UuMainShellState extends State<UuMainShell> {
   bool _pwdVisible = false;
   bool _isFullscreen = false;
 
-  Future<void> _toggleFullscreen() async {
-    final next = !(await windowManager.isFullScreen());
-    await windowManager.setFullScreen(next);
-    if (mounted) setState(() => _isFullscreen = next);
-  }
+  Peers get _recentModel => gFFI.recentPeersModel;
+  Peers get _favModel => gFFI.favoritePeersModel;
+  Peers get _lanModel => gFFI.lanPeersModel;
+  Peers get _abModel => gFFI.abModel.peersModel;
 
   @override
   void initState() {
     super.initState();
-    _recentPeers = Peers(
-      name: 'uu_sidebar_recent',
-      getInitPeers: () => <Peer>[].obs,
-      loadEvent: LoadEvent.recent,
-    );
-    _recentPeers.addListener(_onPeersUpdated);
+    _recentModel.addListener(_onPeersUpdated);
+    _favModel.addListener(_onPeersUpdated);
+    _lanModel.addListener(_onPeersUpdated);
+    _abModel.addListener(_onPeersUpdated);
+
+    // Load initial peer lists from Rust core.
     bind.mainLoadRecentPeers();
+    bind.mainLoadFavPeers();
+    bind.mainLoadLanPeers();
+
+    // Poll local ID, temporary password, and rendezvous/service status (replaces
+    // the timers previously hosted inside DesktopHomePage & OnlineStatusWidget).
+    _statusTimer = periodic_immediate(const Duration(seconds: 1), () async {
+      if (!mounted) return;
+      await gFFI.serverModel.fetchID();
+      await _updateSvcStatus();
+    });
+
+    // Periodically refresh online dots for sidebar & grid peers.
+    _onlineTimer = periodic_immediate(const Duration(seconds: 15), () async {
+      if (!mounted) return;
+      final ids = <String>{
+        ..._recentModel.peers.map((e) => e.id),
+        ..._favModel.peers.map((e) => e.id),
+      }.toList();
+      if (ids.isNotEmpty) {
+        bind.queryOnlines(ids: ids);
+      }
+    });
 
     // Bridge calls to DesktopTabPage.onAddSetting / DesktopSettingPage.switch2page
     // into the embedded UU settings view.
@@ -90,48 +113,88 @@ class _UuMainShellState extends State<UuMainShell> {
     });
   }
 
+  Future<void> _updateSvcStatus() async {
+    try {
+      final raw = await bind.mainGetConnectStatus();
+      final status = jsonDecode(raw) as Map<String, dynamic>;
+      final statusNum = status['status_num'] as int? ?? 0;
+      if (statusNum == 0) {
+        stateGlobal.svcStatus.value = SvcStatus.connecting;
+      } else if (statusNum == 1) {
+        stateGlobal.svcStatus.value = SvcStatus.ready;
+      } else {
+        stateGlobal.svcStatus.value = SvcStatus.notReady;
+      }
+    } catch (_) {}
+  }
+
   void _onPeersUpdated() {
     if (!mounted) return;
-    if (_selectedPeerId == null && _recentPeers.peers.isNotEmpty) {
-      _selectedPeerId = _recentPeers.peers.first.id;
+    if (_selectedPeerId == null && _recentModel.peers.isNotEmpty) {
+      _selectedPeerId = _recentModel.peers.first.id;
     }
     setState(() {});
   }
 
   @override
   void dispose() {
+    _statusTimer?.cancel();
+    _onlineTimer?.cancel();
     _tabSub?.cancel();
-    _recentPeers.removeListener(_onPeersUpdated);
-    _recentPeers.dispose();
+    _recentModel.removeListener(_onPeersUpdated);
+    _favModel.removeListener(_onPeersUpdated);
+    _lanModel.removeListener(_onPeersUpdated);
+    _abModel.removeListener(_onPeersUpdated);
     super.dispose();
   }
 
+  List<Peer> get _allKnownPeers {
+    final map = <String, Peer>{};
+    for (final p in _recentModel.peers) {
+      map[p.id] = p;
+    }
+    for (final p in _favModel.peers) {
+      map.putIfAbsent(p.id, () => p);
+    }
+    for (final p in _lanModel.peers) {
+      map.putIfAbsent(p.id, () => p);
+    }
+    for (final p in _abModel.peers) {
+      map.putIfAbsent(p.id, () => p);
+    }
+    return map.values.toList();
+  }
+
   Peer? get _selectedPeer {
-    if (_recentPeers.peers.isEmpty) return null;
+    final all = _allKnownPeers;
+    if (all.isEmpty) return null;
     if (_selectedPeerId != null) {
-      for (final p in _recentPeers.peers) {
+      for (final p in all) {
         if (p.id == _selectedPeerId) return p;
       }
     }
-    return _recentPeers.peers.first;
+    return all.first;
+  }
+
+  Future<void> _toggleFullscreen() async {
+    final next = !(await windowManager.isFullScreen());
+    await windowManager.setFullScreen(next);
+    if (mounted) setState(() => _isFullscreen = next);
   }
 
   void _openCommandPalette() {
     showUuCommandPalette(
       context,
-      peers: _recentPeers.peers,
-      onSelectPeer: (peer) {
-        setState(() {
-          _selectedPeerId = peer.id;
-          _section = _UuNavSection.device;
-        });
-      },
+      peers: _allKnownPeers,
+      onSelectPeer: _openPeerDetail,
     );
   }
 
-  void _selectAllDevicesTab(int tabIndex) {
-    gFFI.peerTabModel.setCurrentTab(tabIndex);
-    setState(() => _section = _UuNavSection.allDevices);
+  void _openPeerDetail(Peer peer) {
+    setState(() {
+      _selectedPeerId = peer.id;
+      _section = _UuNavSection.device;
+    });
   }
 
   void _toggleTheme() {
@@ -223,7 +286,6 @@ class _UuMainShellState extends State<UuMainShell> {
               ),
             ),
             const Spacer(),
-            // Centered Spotlight / Quick Connect bar
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 400, minWidth: 220),
               child: Material(
@@ -340,7 +402,7 @@ class _UuMainShellState extends State<UuMainShell> {
   }
 
   Widget _buildSidebar(UuTokens t) {
-    final peers = _recentPeers.peers.take(8).toList();
+    final peers = _recentModel.peers.take(8).toList();
     return Container(
       width: 236,
       color: t.sidebar,
@@ -380,19 +442,14 @@ class _UuMainShellState extends State<UuMainShell> {
                       selected: _section == _UuNavSection.device &&
                           _selectedPeer?.id == peer.id,
                       onlineDot: peer.online,
-                      onTap: () {
-                        setState(() {
-                          _selectedPeerId = peer.id;
-                          _section = _UuNavSection.device;
-                        });
-                      },
+                      onTap: () => _openPeerDetail(peer),
                     ),
                 ],
                 const SizedBox(height: 10),
                 _groupHeader(
                   t,
                   icon: Icons.folder_special_outlined,
-                  title: translate('Address book'),
+                  title: translate('Devices'),
                   expanded: _manageExpanded,
                   onTap: () =>
                       setState(() => _manageExpanded = !_manageExpanded),
@@ -403,46 +460,52 @@ class _UuMainShellState extends State<UuMainShell> {
                     icon: Icons.grid_view_rounded,
                     iconColor: t.primary,
                     label: translate('Recent sessions'),
-                    selected: _section == _UuNavSection.allDevices &&
-                        gFFI.peerTabModel.currentTab == 0,
-                    onTap: () => _selectAllDevicesTab(0),
+                    selected: _section == _UuNavSection.allDevices,
+                    onTap: () {
+                      bind.mainLoadRecentPeers();
+                      setState(() => _section = _UuNavSection.allDevices);
+                    },
                   ),
                   _navItem(
                     t,
                     icon: Icons.bookmark_rounded,
                     iconColor: t.primary,
                     label: translate('Favorites'),
-                    selected: _section == _UuNavSection.allDevices &&
-                        gFFI.peerTabModel.currentTab == 1,
-                    onTap: () => _selectAllDevicesTab(1),
+                    selected: _section == _UuNavSection.favorites,
+                    onTap: () {
+                      bind.mainLoadFavPeers();
+                      setState(() => _section = _UuNavSection.favorites);
+                    },
                   ),
                   if (gFFI.peerTabModel.isEnabled[2])
                     _navItem(
                       t,
                       icon: Icons.radar_rounded,
                       label: translate('Discovered'),
-                      selected: _section == _UuNavSection.allDevices &&
-                          gFFI.peerTabModel.currentTab == 2,
-                      onTap: () => _selectAllDevicesTab(2),
+                      selected: _section == _UuNavSection.lan,
+                      onTap: () {
+                        bind.mainLoadLanPeers();
+                        setState(() => _section = _UuNavSection.lan);
+                      },
                     ),
                   if (gFFI.peerTabModel.isEnabled[3])
                     _navItem(
                       t,
                       icon: Icons.contacts_outlined,
                       label: translate('Address book'),
-                      selected: _section == _UuNavSection.allDevices &&
-                          gFFI.peerTabModel.currentTab == 3,
-                      onTap: () => _selectAllDevicesTab(3),
+                      selected: _section == _UuNavSection.addressBook,
+                      onTap: () {
+                        gFFI.abModel.pullAb(force: null, quiet: true);
+                        setState(() => _section = _UuNavSection.addressBook);
+                      },
                     ),
                 ],
               ],
             ),
           ),
 
-          // Persistent "My Desk" compact card (0-click access to ID & password)
           if (!bind.isOutgoingOnly()) _buildMyDeskCard(t),
 
-          // Bottom pinned settings entry
           if (!bind.isDisableSettings())
             Container(
               decoration: BoxDecoration(
@@ -629,12 +692,40 @@ class _UuMainShellState extends State<UuMainShell> {
         );
         break;
       case _UuNavSection.allDevices:
-        content = Padding(
-          padding: const EdgeInsets.fromLTRB(24, 18, 24, 18),
-          child: ChangeNotifierProvider.value(
-            value: gFFI.peerTabModel,
-            child: const PeerTabPage(),
-          ),
+        content = UuPeersGrid(
+          title: translate('Recent sessions'),
+          titleIcon: Icons.grid_view_rounded,
+          peers: _recentModel.peers,
+          onSelectPeer: _openPeerDetail,
+          onRefresh: () => bind.mainLoadRecentPeers(),
+        );
+        break;
+      case _UuNavSection.favorites:
+        content = UuPeersGrid(
+          title: translate('Favorites'),
+          titleIcon: Icons.bookmark_rounded,
+          peers: _favModel.peers,
+          onSelectPeer: _openPeerDetail,
+          onRefresh: () => bind.mainLoadFavPeers(),
+        );
+        break;
+      case _UuNavSection.lan:
+        content = UuPeersGrid(
+          title: translate('Discovered'),
+          titleIcon: Icons.radar_rounded,
+          peers: _lanModel.peers,
+          onSelectPeer: _openPeerDetail,
+          onRefresh: () => bind.mainLoadLanPeers(),
+        );
+        break;
+      case _UuNavSection.addressBook:
+        content = UuPeersGrid(
+          title: translate('Address book'),
+          titleIcon: Icons.contacts_outlined,
+          peers: _abModel.peers,
+          onSelectPeer: _openPeerDetail,
+          onRefresh: () => gFFI.abModel
+              .pullAb(force: ForcePullAb.listAndCurrent, quiet: false),
         );
         break;
       case _UuNavSection.settings:
