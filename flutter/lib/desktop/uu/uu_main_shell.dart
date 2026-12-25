@@ -45,10 +45,11 @@ class UuMainShell extends StatefulWidget {
   State<UuMainShell> createState() => _UuMainShellState();
 }
 
-class _UuMainShellState extends State<UuMainShell> {
+class _UuMainShellState extends State<UuMainShell> with WindowListener {
   StreamSubscription<DesktopTabState>? _tabSub;
   Timer? _statusTimer;
   Timer? _onlineTimer;
+  final RxBool _svcStopped = false.obs;
 
   _UuNavSection _section = _UuNavSection.device;
   String? _selectedPeerId;
@@ -66,6 +67,11 @@ class _UuMainShellState extends State<UuMainShell> {
   @override
   void initState() {
     super.initState();
+    windowManager.addListener(this);
+    if (!Get.isRegistered<RxBool>(tag: 'stop-service')) {
+      Get.put<RxBool>(_svcStopped, tag: 'stop-service');
+    }
+    _ensureComfortableWindowSize();
     _recentModel.addListener(_onPeersUpdated);
     _favModel.addListener(_onPeersUpdated);
     _lanModel.addListener(_onPeersUpdated);
@@ -113,8 +119,26 @@ class _UuMainShellState extends State<UuMainShell> {
     });
   }
 
+  Future<void> _ensureComfortableWindowSize() async {
+    try {
+      await windowManager.setMinimumSize(const Size(920, 620));
+      final size = await windowManager.getSize();
+      if (size.width < 1000 || size.height < 660) {
+        await windowManager.setSize(const Size(1080, 720));
+        await windowManager.center();
+      }
+    } catch (_) {}
+  }
+
+  @override
+  void onWindowClose() async {
+    await windowManager.hide();
+  }
+
   Future<void> _updateSvcStatus() async {
     try {
+      _svcStopped.value =
+          (await bind.mainGetOption(key: 'stop-service')) == 'Y';
       final raw = await bind.mainGetConnectStatus();
       final status = jsonDecode(raw) as Map<String, dynamic>;
       final statusNum = status['status_num'] as int? ?? 0;
@@ -138,6 +162,10 @@ class _UuMainShellState extends State<UuMainShell> {
 
   @override
   void dispose() {
+    windowManager.removeListener(this);
+    if (Get.isRegistered<RxBool>(tag: 'stop-service')) {
+      Get.delete<RxBool>(tag: 'stop-service');
+    }
     _statusTimer?.cancel();
     _onlineTimer?.cancel();
     _tabSub?.cancel();
@@ -259,144 +287,157 @@ class _UuMainShellState extends State<UuMainShell> {
       height: 48,
       color: t.titlebar,
       padding: EdgeInsets.only(left: isMacOS ? 76 : 16, right: 10),
-      child: DragToMoveArea(
-        child: Row(
-          children: [
-            Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(7),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [t.primary, const Color(0xFF38BDF8)],
-                ),
-              ),
-              child: const Icon(Icons.bolt_rounded,
-                  size: 15, color: Colors.white),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              appName,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: t.text,
-              ),
-            ),
-            const Spacer(),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400, minWidth: 220),
-              child: Material(
-                color: t.surface,
-                borderRadius: BorderRadius.circular(999),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(999),
-                  hoverColor: t.surfaceHover,
-                  onTap: _openCommandPalette,
-                  child: Container(
-                    height: 32,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: DragToMoveArea(
+              child: Row(
+                children: [
+                  Container(
+                    width: 24,
+                    height: 24,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: t.border),
+                      borderRadius: BorderRadius.circular(7),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [t.primary, const Color(0xFF38BDF8)],
+                      ),
                     ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.search_rounded,
-                            size: 15, color: t.textMuted),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            translate('Enter Remote ID'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: t.textMuted,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: t.surfaceSub,
-                            borderRadius: BorderRadius.circular(5),
-                            border: Border.all(color: t.border),
-                          ),
-                          child: Text(
-                            isMacOS ? '⌘K' : 'Ctrl K',
-                            style:
-                                TextStyle(fontSize: 10.5, color: t.textMuted),
-                          ),
-                        ),
-                      ],
+                    child: const Icon(Icons.bolt_rounded,
+                        size: 15, color: Colors.white),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    appName,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: t.text,
                     ),
                   ),
-                ),
+                  const Spacer(),
+                  ConstrainedBox(
+                    constraints:
+                        const BoxConstraints(maxWidth: 400, minWidth: 220),
+                    child: Material(
+                      color: t.surface,
+                      borderRadius: BorderRadius.circular(999),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        hoverColor: t.surfaceHover,
+                        onTap: _openCommandPalette,
+                        child: Container(
+                          height: 32,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: t.border),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.search_rounded,
+                                  size: 15, color: t.textMuted),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  translate('Enter Remote ID'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: t.textMuted,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 1),
+                                decoration: BoxDecoration(
+                                  color: t.surfaceSub,
+                                  borderRadius: BorderRadius.circular(5),
+                                  border: Border.all(color: t.border),
+                                ),
+                                child: Text(
+                                  isMacOS ? '⌘K' : 'Ctrl K',
+                                  style: TextStyle(
+                                      fontSize: 10.5, color: t.textMuted),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                ],
               ),
             ),
-            const Spacer(),
+          ),
+          _titleIconBtn(
+            t,
+            icon: _isFullscreen
+                ? Icons.fullscreen_exit_rounded
+                : Icons.fullscreen_rounded,
+            tooltip: _isFullscreen
+                ? translate('Exit Fullscreen')
+                : '${translate('Fullscreen')} (F11)',
+            onTap: _toggleFullscreen,
+          ),
+          _titleIconBtn(
+            t,
+            icon: isDark
+                ? Icons.light_mode_outlined
+                : Icons.dark_mode_outlined,
+            tooltip: translate('Theme'),
+            onTap: _toggleTheme,
+          ),
+          if (!bind.isDisableSettings())
             _titleIconBtn(
               t,
-              icon: _isFullscreen
-                  ? Icons.fullscreen_exit_rounded
-                  : Icons.fullscreen_rounded,
-              tooltip: _isFullscreen
-                  ? translate('Exit Fullscreen')
-                  : '${translate('Fullscreen')} (F11)',
-              onTap: _toggleFullscreen,
+              icon: Icons.settings_outlined,
+              tooltip: translate('Settings'),
+              onTap: () => setState(() => _section = _UuNavSection.settings),
             ),
-            _titleIconBtn(
+          if (!isMacOS) ...[
+            Container(
+              width: 1,
+              height: 14,
+              margin: const EdgeInsets.symmetric(horizontal: 6),
+              color: t.border,
+            ),
+            _winCtrlBtn(
               t,
-              icon: isDark
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-              tooltip: translate('Theme'),
-              onTap: _toggleTheme,
+              icon: Icons.remove_rounded,
+              onTap: () => windowManager.minimize(),
             ),
-            if (!bind.isDisableSettings())
-              _titleIconBtn(
-                t,
-                icon: Icons.settings_outlined,
-                tooltip: translate('Settings'),
-                onTap: () => setState(() => _section = _UuNavSection.settings),
-              ),
-            if (!isMacOS) ...[
-              Container(
-                width: 1,
-                height: 14,
-                margin: const EdgeInsets.symmetric(horizontal: 6),
-                color: t.border,
-              ),
-              _winCtrlBtn(
-                t,
-                icon: Icons.remove_rounded,
-                onTap: () => windowManager.minimize(),
-              ),
-              _winCtrlBtn(
-                t,
-                icon: Icons.crop_square_rounded,
-                size: 14,
-                onTap: () async {
-                  if (await windowManager.isMaximized()) {
-                    await windowManager.unmaximize();
-                  } else {
-                    await windowManager.maximize();
-                  }
-                },
-              ),
-              _winCtrlBtn(
-                t,
-                icon: Icons.close_rounded,
-                isClose: true,
-                onTap: () => windowManager.close(),
-              ),
-            ],
+            _winCtrlBtn(
+              t,
+              icon: Icons.crop_square_rounded,
+              size: 14,
+              onTap: () async {
+                if (await windowManager.isMaximized()) {
+                  await windowManager.unmaximize();
+                } else {
+                  await windowManager.maximize();
+                }
+              },
+            ),
+            _winCtrlBtn(
+              t,
+              icon: Icons.close_rounded,
+              isClose: true,
+              onTap: () async {
+                if (await windowManager.isPreventClose()) {
+                  await windowManager.hide();
+                } else {
+                  await windowManager.close();
+                }
+              },
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -415,7 +456,7 @@ class _UuMainShellState extends State<UuMainShell> {
                 _groupHeader(
                   t,
                   icon: Icons.devices_rounded,
-                  title: translate('Recent sessions'),
+                  title: '我的设备',
                   expanded: _devicesExpanded,
                   onTap: () =>
                       setState(() => _devicesExpanded = !_devicesExpanded),
@@ -449,7 +490,7 @@ class _UuMainShellState extends State<UuMainShell> {
                 _groupHeader(
                   t,
                   icon: Icons.folder_special_outlined,
-                  title: translate('Devices'),
+                  title: '设备分类',
                   expanded: _manageExpanded,
                   onTap: () =>
                       setState(() => _manageExpanded = !_manageExpanded),
@@ -459,7 +500,7 @@ class _UuMainShellState extends State<UuMainShell> {
                     t,
                     icon: Icons.grid_view_rounded,
                     iconColor: t.primary,
-                    label: translate('Recent sessions'),
+                    label: '全部',
                     selected: _section == _UuNavSection.allDevices,
                     onTap: () {
                       bind.mainLoadRecentPeers();
@@ -565,10 +606,8 @@ class _UuMainShellState extends State<UuMainShell> {
                           ? t.success
                           : (connecting ? t.warning : t.danger);
                       final label = ready
-                          ? translate('Ready')
-                          : (connecting
-                              ? translate('Connecting...')
-                              : translate('Not ready'));
+                          ? '就绪'
+                          : (connecting ? '连接中' : '离线');
                       return Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

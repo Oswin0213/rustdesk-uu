@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hbb/desktop/uu/uu_tokens.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/display.dart';
@@ -768,34 +770,59 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
       if (collapse.isFalse && _dragging.isFalse) {
         triggerAutoHide();
       }
-      final borderRadius = _collapseHandleBorderRadius(edge);
+      final borderRadius = kUseUuUi
+          ? const BorderRadius.all(Radius.circular(999))
+          : _collapseHandleBorderRadius(edge);
+      final handleWidget = _DraggableShowHide(
+        id: widget.id,
+        ffi: widget.ffi,
+        sessionId: widget.ffi.sessionId,
+        dragging: _dragging,
+        fraction: _fraction,
+        edge: _edge,
+        previewEdge: _previewEdge,
+        previewFraction: _previewFraction,
+        toolbarSize: _toolbarSize,
+        markDragEpoch: _markToolbarDragEpoch,
+        syncDockingOptionsAfterDragIfNeeded:
+            _syncDockingOptionsAfterDragIfNeeded,
+        isHorizontal: isHorizontal,
+        multiEdgeEnabled: _multiEdgeEnabled.value,
+        toolbarState: widget.state,
+        setFullscreen: _setFullscreen,
+        setMinimize: _minimize,
+        borderRadius: borderRadius,
+      );
       return Offstage(
         offstage: _dragging.isTrue,
-        child: Material(
-          elevation: _ToolbarTheme.elevation,
-          shadowColor: MyTheme.color(context).shadow,
-          borderRadius: borderRadius,
-          child: _DraggableShowHide(
-            id: widget.id,
-            ffi: widget.ffi,
-            sessionId: widget.ffi.sessionId,
-            dragging: _dragging,
-            fraction: _fraction,
-            edge: _edge,
-            previewEdge: _previewEdge,
-            previewFraction: _previewFraction,
-            toolbarSize: _toolbarSize,
-            markDragEpoch: _markToolbarDragEpoch,
-            syncDockingOptionsAfterDragIfNeeded:
-                _syncDockingOptionsAfterDragIfNeeded,
-            isHorizontal: isHorizontal,
-            multiEdgeEnabled: _multiEdgeEnabled.value,
-            toolbarState: widget.state,
-            setFullscreen: _setFullscreen,
-            setMinimize: _minimize,
-            borderRadius: borderRadius,
-          ),
-        ),
+        child: kUseUuUi
+            ? Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: ClipRRect(
+                  borderRadius: borderRadius,
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                    child: Material(
+                      elevation: 0,
+                      color: const Color(0xCC151922),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: borderRadius,
+                        side: BorderSide(color: Colors.white.withOpacity(0.14)),
+                      ),
+                      child: IconTheme(
+                        data: const IconThemeData(color: Color(0xFFDCE3EE)),
+                        child: handleWidget,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            : Material(
+                elevation: _ToolbarTheme.elevation,
+                shadowColor: MyTheme.color(context).shadow,
+                borderRadius: borderRadius,
+                child: handleWidget,
+              ),
       );
     });
   }
@@ -857,43 +884,95 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
     }
     if (!isWeb) toolbarItems.add(_RecordMenu());
     toolbarItems.add(_CloseMenu(id: widget.id, ffi: widget.ffi));
-    final toolbarBorderRadius = BorderRadius.all(Radius.circular(4.0));
+    final toolbarBorderRadius = kUseUuUi
+        ? const BorderRadius.all(Radius.circular(999.0))
+        : const BorderRadius.all(Radius.circular(4.0));
     // innerAxis: how the toolbar icons themselves flow.
     // outerAxis: how the toolbar block and the handle stack against each other
     // (perpendicular to the dock edge, so the handle hangs off the interior face).
     final innerAxis = isHorizontal ? Axis.horizontal : Axis.vertical;
     final outerAxis = isHorizontal ? Axis.vertical : Axis.horizontal;
     final spacer = isHorizontal
-        ? SizedBox(width: _ToolbarTheme.buttonHMargin * 2)
-        : SizedBox(height: _ToolbarTheme.buttonHMargin * 2);
-    final toolbarMaterial = Material(
-      elevation: _ToolbarTheme.elevation,
-      shadowColor: MyTheme.color(context).shadow,
-      borderRadius: toolbarBorderRadius,
-      color: Theme.of(context)
-          .menuBarTheme
-          .style
-          ?.backgroundColor
-          ?.resolve(MaterialState.values.toSet()),
-      child: SingleChildScrollView(
-        scrollDirection: innerAxis,
-        child: Theme(
-          data: themeData(),
-          child: _ToolbarTheme.borderWrapper(
-              context,
-              Flex(
-                direction: innerAxis,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  spacer,
-                  ...toolbarItems,
-                  spacer,
-                ],
-              ),
-              toolbarBorderRadius),
-        ),
+        ? SizedBox(width: _ToolbarTheme.buttonHMargin * (kUseUuUi ? 3 : 2))
+        : SizedBox(height: _ToolbarTheme.buttonHMargin * (kUseUuUi ? 3 : 2));
+    final Widget toolbarContent = SingleChildScrollView(
+      scrollDirection: innerAxis,
+      child: Theme(
+        data: kUseUuUi
+            ? themeData().copyWith(
+                menuBarTheme: const MenuBarThemeData(
+                  style: MenuStyle(
+                    backgroundColor:
+                        MaterialStatePropertyAll(Colors.transparent),
+                    shadowColor: MaterialStatePropertyAll(Colors.transparent),
+                    surfaceTintColor:
+                        MaterialStatePropertyAll(Colors.transparent),
+                    elevation: MaterialStatePropertyAll(0),
+                    padding: MaterialStatePropertyAll(EdgeInsets.zero),
+                  ),
+                ),
+              )
+            : themeData(),
+        child: kUseUuUi
+            ? Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isHorizontal ? 8 : 4,
+                  vertical: isHorizontal ? 2 : 6,
+                ),
+                child: Flex(
+                  direction: innerAxis,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    spacer,
+                    ...toolbarItems,
+                    spacer,
+                  ],
+                ),
+              )
+            : _ToolbarTheme.borderWrapper(
+                context,
+                Flex(
+                  direction: innerAxis,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    spacer,
+                    ...toolbarItems,
+                    spacer,
+                  ],
+                ),
+                toolbarBorderRadius),
       ),
     );
+    final Widget toolbarMaterial = kUseUuUi
+        ? Padding(
+            padding: const EdgeInsets.only(top: 8, left: 6, right: 6, bottom: 2),
+            child: ClipRRect(
+              borderRadius: toolbarBorderRadius,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: Material(
+                  elevation: 0,
+                  color: const Color(0xD9151922),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: toolbarBorderRadius,
+                    side: BorderSide(color: Colors.white.withOpacity(0.14)),
+                  ),
+                  child: toolbarContent,
+                ),
+              ),
+            ),
+          )
+        : Material(
+            elevation: _ToolbarTheme.elevation,
+            shadowColor: MyTheme.color(context).shadow,
+            borderRadius: toolbarBorderRadius,
+            color: Theme.of(context)
+                .menuBarTheme
+                .style
+                ?.backgroundColor
+                ?.resolve(MaterialState.values.toSet()),
+            child: toolbarContent,
+          );
     final handle = _buildDraggableCollapse(context, edge, isHorizontal);
     // The handle hangs off the interior face of the toolbar (away from the
     // docked edge), centered along that face by the Flex's default cross-axis
@@ -3088,11 +3167,21 @@ class _IconMenuButtonState extends State<_IconMenuButton> {
                 type: MaterialType.transparency,
                 child: Ink(
                     decoration: BoxDecoration(
-                      borderRadius:
-                          BorderRadius.circular(_ToolbarTheme.iconRadius),
-                      color: hover ? widget.hoverColor : widget.color,
+                      borderRadius: BorderRadius.circular(
+                          kUseUuUi ? 999 : _ToolbarTheme.iconRadius),
+                      color: kUseUuUi
+                          ? (widget.color == _ToolbarTheme.redColor
+                              ? (hover
+                                  ? const Color(0xFFEF4444)
+                                  : const Color(0xD9EF4444))
+                              : (hover
+                                  ? Colors.white.withOpacity(0.16)
+                                  : Colors.transparent))
+                          : (hover ? widget.hoverColor : widget.color),
                     ),
-                    child: icon)),
+                    child: kUseUuUi
+                        ? Padding(padding: const EdgeInsets.all(5), child: icon)
+                        : icon)),
           )),
     ).marginSymmetric(
         horizontal: widget.hMargin ?? _ToolbarTheme.buttonHMargin,
@@ -3171,11 +3260,18 @@ class _IconSubmenuButtonState extends State<_IconSubmenuButton> {
                     type: MaterialType.transparency,
                     child: Ink(
                         decoration: BoxDecoration(
-                          borderRadius:
-                              BorderRadius.circular(_ToolbarTheme.iconRadius),
-                          color: hover ? widget.hoverColor : widget.color,
+                          borderRadius: BorderRadius.circular(
+                              kUseUuUi ? 999 : _ToolbarTheme.iconRadius),
+                          color: kUseUuUi
+                              ? (hover
+                                  ? Colors.white.withOpacity(0.16)
+                                  : Colors.transparent)
+                              : (hover ? widget.hoverColor : widget.color),
                         ),
-                        child: icon))),
+                        child: kUseUuUi
+                            ? Padding(
+                                padding: const EdgeInsets.all(5), child: icon)
+                            : icon))),
             menuChildren: widget
                 .menuChildrenGetter(this)
                 .map((e) => _buildPointerTrackWidget(e, widget.ffi))

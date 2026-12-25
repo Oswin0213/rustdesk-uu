@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
+import 'package:flutter_hbb/models/platform_model.dart';
 
+import 'uu_remote_power.dart';
 import 'uu_tokens.dart';
 
-/// Device-centric workbench inspired by UU Remote, adapted for RustDesk workflows.
+/// Clean, strictly-aligned UU-style device workbench.
 class UuDeviceWorkbench extends StatefulWidget {
   final Peer? peer;
   final VoidCallback onOpenCommandPalette;
@@ -72,67 +74,68 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(32, 24, 32, 28),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header: status pill + device title + primary actions
+          // Top header: left info + single right-aligned primary CTA
           Row(
             children: [
-              _statusPill(t, peer.online),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                    color: t.text,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Tooltip(
-                message: translate('Copy'),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(6),
-                  onTap: () {
-                    Clipboard.setData(ClipboardData(text: peer.id));
-                    showToast(translate('Copied'));
-                  },
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                    child: Text(
-                      '${peer.id} · $osLabel',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: t.textMuted,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+              Expanded(
+                child: Row(
+                  children: [
+                    _statusPill(t, peer.online),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w700,
+                          color: t.text,
+                        ),
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 10),
+                    Tooltip(
+                      message: translate('Copy'),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: () {
+                          Clipboard.setData(ClipboardData(text: peer.id));
+                          showToast(translate('Copied'));
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 3),
+                          child: Text(
+                            peer.id,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: t.textMuted,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const Spacer(),
-              _ghostButton(
-                t,
-                icon: Icons.terminal_rounded,
-                label: translate('Terminal'),
-                onTap: () => _launch(peer, isTerminal: true),
-              ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 12),
               _primaryButton(
                 t,
                 icon: Icons.desktop_windows_rounded,
-                label: translate('Connect'),
+                label: '连接',
                 onTap: () => _launch(peer),
               ),
             ],
           ),
           const SizedBox(height: 16),
 
-          // Hero preview card + seamless bottom action bar
+          // Hero preview card + 5 concise actions
           Container(
             decoration: BoxDecoration(
               color: t.surface,
@@ -159,7 +162,7 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
                   child: GestureDetector(
                     onTap: () => _launch(peer),
                     child: SizedBox(
-                      height: 232,
+                      height: 224,
                       width: double.infinity,
                       child: Stack(
                         fit: StackFit.expand,
@@ -200,15 +203,14 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
                                         Icon(
                                           peer.online
                                               ? Icons.play_arrow_rounded
-                                              : Icons.power_settings_new_rounded,
+                                              : Icons
+                                                  .wifi_tethering_rounded,
                                           size: 18,
                                           color: Colors.white,
                                         ),
                                         const SizedBox(width: 6),
                                         Text(
-                                          peer.online
-                                              ? translate('Connect')
-                                              : '${translate('Offline')} · ${translate('Connect')}',
+                                          peer.online ? '远程控制' : '设备离线',
                                           style: const TextStyle(
                                             color: Colors.white,
                                             fontSize: 13.5,
@@ -229,7 +231,7 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.45),
+                                color: Colors.black.withOpacity(0.38),
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
@@ -248,9 +250,9 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
                   ),
                 ),
 
-                // Seamless bottom action bar
+                // Concise 5-item action bar (zero duplication)
                 Container(
-                  height: 52,
+                  height: 50,
                   decoration: BoxDecoration(
                     color: t.surface,
                     border: Border(top: BorderSide(color: t.borderLight)),
@@ -260,30 +262,32 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
                       _heroAction(
                         t,
                         icon: Icons.folder_open_rounded,
-                        label: translate('Transfer file'),
+                        label: '文件',
                         onTap: () => _launch(peer, isFileTransfer: true),
                       ),
                       _vDivider(t),
                       _heroAction(
                         t,
                         icon: Icons.terminal_rounded,
-                        label: translate('Terminal'),
+                        label: '终端',
                         onTap: () => _launch(peer, isTerminal: true),
                       ),
                       _vDivider(t),
                       _heroAction(
                         t,
                         icon: Icons.swap_horiz_rounded,
-                        label: translate('TCP tunneling'),
+                        label: '端口',
                         onTap: () => _launch(peer, isTcpTunneling: true),
                       ),
                       _vDivider(t),
                       _heroAction(
                         t,
                         icon: Icons.videocam_outlined,
-                        label: translate('View camera'),
+                        label: '摄像头',
                         onTap: () => _launch(peer, isViewCamera: true),
                       ),
+                      _vDivider(t),
+                      _powerMenuAction(t, peer),
                     ],
                   ),
                 ),
@@ -291,116 +295,30 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
             ),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
 
-          // Lower 2-column workbench: Presets + Device context
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final narrow = constraints.maxWidth < 680;
-              final presets = _buildPresetsPanel(t, peer);
-              final contextPanel = _buildContextPanel(t, peer);
-              if (narrow) {
-                return Column(
-                  children: [
-                    presets,
-                    const SizedBox(height: 14),
-                    contextPanel,
-                  ],
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 11, child: presets),
-                  const SizedBox(width: 16),
-                  Expanded(flex: 10, child: contextPanel),
-                ],
-              );
-            },
+          // Equal-height 2-column bottom cards (Info + Options, no duplicated buttons)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _buildDeviceInfoCard(t, peer, osLabel)),
+                const SizedBox(width: 16),
+                Expanded(child: _buildOptionsCard(t, peer)),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPresetsPanel(UuTokens t, Peer peer) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: t.surfaceSub,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: t.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.bolt_rounded, size: 15, color: t.primary),
-              const SizedBox(width: 6),
-              Text(
-                translate('Remote Desktop'),
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: t.text,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 2.7,
-            children: [
-              _presetTile(
-                t,
-                icon: Icons.bolt_rounded,
-                iconBg: t.primarySoft,
-                iconColor: t.primary,
-                title: translate('Connect'),
-                subtitle: 'Remote Desktop',
-                onTap: () => _launch(peer),
-              ),
-              _presetTile(
-                t,
-                icon: Icons.terminal_rounded,
-                iconBg: t.successBg,
-                iconColor: t.success,
-                title: translate('Terminal'),
-                subtitle: 'Native Shell',
-                onTap: () => _launch(peer, isTerminal: true),
-              ),
-              _presetTile(
-                t,
-                icon: Icons.folder_copy_outlined,
-                iconBg: t.warningBg,
-                iconColor: t.warning,
-                title: translate('Transfer file'),
-                subtitle: 'Direct File Sync',
-                onTap: () => _launch(peer, isFileTransfer: true),
-              ),
-              _presetTile(
-                t,
-                icon: Icons.lan_outlined,
-                iconBg: t.purpleBg,
-                iconColor: t.purple,
-                title: translate('TCP tunneling'),
-                subtitle: 'Port Forwarding',
-                onTap: () => _launch(peer, isTcpTunneling: true),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildContextPanel(UuTokens t, Peer peer) {
+  Widget _buildDeviceInfoCard(UuTokens t, Peer peer, String osLabel) {
+    final hostDisplay = peer.username.isNotEmpty
+        ? (peer.hostname.isNotEmpty
+            ? '${peer.username} · ${peer.hostname}'
+            : peer.username)
+        : (peer.hostname.isNotEmpty ? peer.hostname : '-');
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -416,7 +334,7 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
               Icon(Icons.info_outline_rounded, size: 15, color: t.primary),
               const SizedBox(width: 6),
               Text(
-                translate('ID'),
+                '设备',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -428,16 +346,43 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
           const SizedBox(height: 12),
           _infoRow(t, Icons.tag_rounded, 'ID', peer.id),
           const SizedBox(height: 8),
-          _infoRow(
-              t,
-              Icons.person_outline_rounded,
-              translate('Username'),
-              peer.username.isNotEmpty
-                  ? '${peer.username} (${peer.hostname})'
-                  : (peer.hostname.isNotEmpty ? peer.hostname : '-')),
+          _infoRow(t, Icons.person_outline_rounded, '主机', hostDisplay),
           const SizedBox(height: 8),
+          _infoRow(t, Icons.computer_rounded, '系统', osLabel),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOptionsCard(UuTokens t, Peer peer) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: t.surfaceSub,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: t.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.tune_rounded, size: 15, color: t.primary),
+              const SizedBox(width: 6),
+              Text(
+                '选项',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: t.text,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: t.surface,
               borderRadius: BorderRadius.circular(8),
@@ -445,32 +390,45 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
             ),
             child: Row(
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        translate('Connect via relay'),
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: t.text,
-                        ),
-                      ),
-                      Text(
-                        'Force relay route for this session',
-                        style: TextStyle(fontSize: 11, color: t.textMuted),
-                      ),
-                    ],
-                  ),
+                Icon(Icons.route_rounded, size: 14, color: t.textMuted),
+                const SizedBox(width: 8),
+                Text(
+                  '强制中继',
+                  style: TextStyle(fontSize: 12.5, color: t.text),
                 ),
-                Switch(
-                  value: _forceRelay,
-                  activeColor: t.primary,
-                  onChanged: (v) => setState(() => _forceRelay = v),
+                const Spacer(),
+                Transform.scale(
+                  scale: 0.78,
+                  child: Switch(
+                    value: _forceRelay,
+                    activeColor: t.primary,
+                    onChanged: (v) => setState(() => _forceRelay = v),
+                  ),
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 8),
+          _actionRow(
+            t,
+            icon: Icons.wifi_tethering_rounded,
+            label: '网络唤醒 (WOL)',
+            trailing: '发送',
+            onTap: () {
+              bind.mainWol(id: peer.id);
+              showToast('已发送唤醒 · ${peer.id}');
+            },
+          ),
+          const SizedBox(height: 8),
+          _actionRow(
+            t,
+            icon: Icons.copy_rounded,
+            label: '复制设备 ID',
+            trailing: '复制',
+            onTap: () {
+              Clipboard.setData(ClipboardData(text: peer.id));
+              showToast(translate('Copied'));
+            },
           ),
         ],
       ),
@@ -480,7 +438,7 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
   Widget _buildEmptyWorkbench(UuTokens t) {
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
+        constraints: const BoxConstraints(maxWidth: 400),
         child: Container(
           padding: const EdgeInsets.all(28),
           decoration: BoxDecoration(
@@ -503,7 +461,7 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
               ),
               const SizedBox(height: 14),
               Text(
-                translate('Control Remote Desktop'),
+                '暂无设备',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -512,7 +470,7 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
               ),
               const SizedBox(height: 6),
               Text(
-                translate('Enter Remote ID'),
+                '按 Ctrl+K 输入对方 ID 快速连接',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: t.textMuted),
               ),
@@ -520,7 +478,7 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
               _primaryButton(
                 t,
                 icon: Icons.search_rounded,
-                label: '${translate('Connect')} (Ctrl+K)',
+                label: '快速连接',
                 onTap: widget.onOpenCommandPalette,
               ),
             ],
@@ -532,7 +490,7 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
 
   Widget _statusPill(UuTokens t, bool online) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
         color: online ? t.successBg : t.sidebarActive,
         borderRadius: BorderRadius.circular(999),
@@ -540,14 +498,17 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            online ? Icons.check_circle_rounded : Icons.do_not_disturb_on_rounded,
-            size: 12,
-            color: online ? t.success : t.textMuted,
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: online ? t.success : t.textMuted,
+            ),
           ),
           const SizedBox(width: 5),
           Text(
-            online ? translate('Online') : translate('Offline'),
+            online ? '在线' : '离线',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -573,7 +534,7 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
         hoverColor: t.primaryHover,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -586,41 +547,6 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
                   fontWeight: FontWeight.w600,
                   color: Colors.white,
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _ghostButton(
-    UuTokens t, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: t.surface,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        hoverColor: t.surfaceHover,
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: t.border),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 15, color: t.textSecondary),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(fontSize: 12.5, color: t.textSecondary),
               ),
             ],
           ),
@@ -645,15 +571,92 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 16, color: t.textSecondary),
-                const SizedBox(width: 7),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, color: t.textSecondary),
-                  ),
+                Icon(icon, size: 15, color: t.textSecondary),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(fontSize: 13, color: t.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _powerMenuAction(UuTokens t, Peer peer) {
+    return Expanded(
+      child: PopupMenuButton<String>(
+        tooltip: '电源',
+        offset: const Offset(0, -145),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        onSelected: (value) {
+          if (value == 'shutdown') {
+            confirmAndRunRemotePowerAction(
+              context,
+              peer: peer,
+              action: UuPowerAction.shutdown,
+              forceRelay: _forceRelay,
+            );
+          } else if (value == 'reboot') {
+            confirmAndRunRemotePowerAction(
+              context,
+              peer: peer,
+              action: UuPowerAction.reboot,
+              forceRelay: _forceRelay,
+            );
+          } else if (value == 'wol') {
+            bind.mainWol(id: peer.id);
+            showToast('已发送唤醒 · ${peer.id}');
+          }
+        },
+        itemBuilder: (_) => [
+          PopupMenuItem<String>(
+            value: 'shutdown',
+            child: Row(
+              children: [
+                Icon(Icons.power_settings_new_rounded,
+                    size: 16, color: t.danger),
+                const SizedBox(width: 8),
+                const Text('直接关机'),
+              ],
+            ),
+          ),
+          PopupMenuItem<String>(
+            value: 'reboot',
+            child: Row(
+              children: [
+                Icon(Icons.restart_alt_rounded, size: 16, color: t.warning),
+                const SizedBox(width: 8),
+                const Text('直接重启'),
+              ],
+            ),
+          ),
+          const PopupMenuDivider(),
+          PopupMenuItem<String>(
+            value: 'wol',
+            child: Row(
+              children: [
+                Icon(Icons.wifi_tethering_rounded, size: 16, color: t.primary),
+                const SizedBox(width: 8),
+                const Text('网络唤醒 (WOL)'),
+              ],
+            ),
+          ),
+        ],
+        child: SizedBox(
+          height: 50,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.power_settings_new_rounded,
+                    size: 15, color: t.textSecondary),
+                const SizedBox(width: 6),
+                Text(
+                  '电源',
+                  style: TextStyle(fontSize: 13, color: t.textSecondary),
                 ),
               ],
             ),
@@ -665,78 +668,14 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
 
   Widget _vDivider(UuTokens t) => Container(
         width: 1,
-        height: 20,
+        height: 18,
         color: t.divider,
       );
 
-  Widget _presetTile(
-    UuTokens t, {
-    required IconData icon,
-    required Color iconBg,
-    required Color iconColor,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: t.surface,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        hoverColor: t.surfaceHover,
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: t.border),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon, size: 16, color: iconColor),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: t.text,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, color: t.textMuted),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _infoRow(UuTokens t, IconData icon, String label, String value) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      height: 38,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: BorderRadius.circular(8),
@@ -745,13 +684,14 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
       child: Row(
         children: [
           Icon(icon, size: 14, color: t.textMuted),
-          const SizedBox(width: 7),
-          Text(label, style: TextStyle(fontSize: 12, color: t.textMuted)),
-          const Spacer(),
-          Flexible(
+          const SizedBox(width: 8),
+          Text(label, style: TextStyle(fontSize: 12.5, color: t.textMuted)),
+          const SizedBox(width: 12),
+          Expanded(
             child: Text(
               value,
               maxLines: 1,
+              textAlign: TextAlign.right,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 12.5,
@@ -762,6 +702,48 @@ class _UuDeviceWorkbenchState extends State<UuDeviceWorkbench> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _actionRow(
+    UuTokens t, {
+    required IconData icon,
+    required String label,
+    required String trailing,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: t.surface,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        hoverColor: t.surfaceHover,
+        onTap: onTap,
+        child: Container(
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: t.border),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 14, color: t.textMuted),
+              const SizedBox(width: 8),
+              Text(label, style: TextStyle(fontSize: 12.5, color: t.text)),
+              const Spacer(),
+              Text(
+                trailing,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: t.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -777,12 +759,16 @@ class _PlatformWallpaper extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = platform.toLowerCase();
     final List<Color> colors;
+    final IconData osIcon;
     if (p.contains('mac')) {
-      colors = const [Color(0xFF1E1B4B), Color(0xFF4F46E5), Color(0xFFEC4899)];
+      colors = const [Color(0xFF1E1B4B), Color(0xFF4F46E5), Color(0xFF7C3AED)];
+      osIcon = Icons.laptop_mac_rounded;
     } else if (p.contains('linux')) {
       colors = const [Color(0xFF0F172A), Color(0xFF0F766E), Color(0xFF0284C7)];
+      osIcon = Icons.terminal_rounded;
     } else {
-      colors = const [Color(0xFFDCE8F8), Color(0xFF3B82F6), Color(0xFF1D4ED8)];
+      colors = const [Color(0xFF93C5FD), Color(0xFF3B82F6), Color(0xFF1D4ED8)];
+      osIcon = Icons.window_rounded;
     }
 
     final widget = Container(
@@ -796,11 +782,11 @@ class _PlatformWallpaper extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            right: -60,
+            right: -50,
             top: -50,
             child: Container(
-              width: 260,
-              height: 260,
+              width: 240,
+              height: 240,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: Colors.white.withOpacity(0.14),
@@ -809,13 +795,51 @@ class _PlatformWallpaper extends StatelessWidget {
           ),
           Positioned(
             left: -40,
-            bottom: -70,
+            bottom: -60,
             child: Container(
-              width: 220,
-              height: 220,
+              width: 210,
+              height: 210,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.09),
+                color: Colors.white.withOpacity(0.10),
+              ),
+            ),
+          ),
+          // Subtle centered frosted OS emblem
+          Center(
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.16),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white.withOpacity(0.24)),
+              ),
+              child: Icon(osIcon, size: 28, color: Colors.white.withOpacity(0.9)),
+            ),
+          ),
+          // Subtle simulated desktop taskbar silhouette at bottom
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 28,
+            child: Container(
+              color: Colors.black.withOpacity(0.16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < 4; i++)
+                    Container(
+                      width: 14,
+                      height: 14,
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(i == 0 ? 0.55 : 0.25),
+                        borderRadius: BorderRadius.circular(3.5),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
